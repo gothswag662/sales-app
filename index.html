@@ -11,9 +11,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Продажи">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./style.css?v=1.1.0">
 </head>
 <body>
 
@@ -83,7 +83,7 @@
           <div class="mini-value"><span id="miniCalled">0</span> / <span id="miniTotal">21</span></div>
           <div class="mini-bar"><span id="miniBar" style="width:0%"></span></div>
         </div>
-        <p class="sidebar-hint">Данные хранятся на этом устройстве</p>
+        <p class="sidebar-hint" id="syncBadge">Только это устройство</p>
       </div>
     </aside>
 
@@ -256,7 +256,26 @@
             <button class="btn danger-ghost" type="button" data-action="reset"><svg class="ico"><use href="#i-trash"/></svg>Сбросить всё</button>
           </div>
           <input type="file" id="importFile" accept="application/json,.json" hidden>
-          <p class="hint">Всё хранится в браузере (localStorage). Перед очисткой браузера сделайте резервную копию.</p>
+          <p class="hint">Данные хранятся в браузере этого устройства. Если подключена синхронизация — ещё и в облаке. Резервная копия не помешает.</p>
+        </div>
+
+        <div class="card settings-card">
+          <h2>Синхронизация</h2>
+          <p class="hint">Подключите телефон и компьютер к одному облаку — изменения появятся на обоих устройствах автоматически.</p>
+          <label class="field">
+            <span>Адрес проекта</span>
+            <input type="url" id="syncUrl" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false" inputmode="url">
+          </label>
+          <label class="field">
+            <span>Публичный ключ (anon)</span>
+            <input type="text" id="syncKey" placeholder="eyJhbGciOiJIUzI1NiIs…" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="settings-actions">
+            <button class="btn primary" type="button" id="syncConnect"><svg class="ico"><use href="#i-bolt"/></svg>Подключить</button>
+            <button class="btn" type="button" id="syncNow" hidden><svg class="ico"><use href="#i-database"/></svg>Синхронизировать</button>
+            <button class="btn danger-ghost" type="button" id="syncDisconnect" hidden><svg class="ico"><use href="#i-x"/></svg>Отключить</button>
+          </div>
+          <p class="sync-state" id="syncStatus" data-state="off">Только это устройство</p>
         </div>
 
         <div class="card settings-card">
@@ -265,7 +284,7 @@
             <button class="btn" type="button" id="installBtn" hidden><svg class="ico"><use href="#i-bolt"/></svg>Установить приложение</button>
           </div>
           <p class="hint" id="pwaHint">Откройте сайт по http(s) и добавьте на рабочий стол — приложение будет работать офлайн.</p>
-          <p class="hint">Версия 1.0 · данные остаются на устройстве</p>
+          <p class="hint">Версия 1.1 · работает офлайн, при подключении синхронизируется между устройствами</p>
         </div>
       </section>
 
@@ -380,6 +399,6 @@
 
 <noscript><p style="padding:24px;text-align:center">Для работы приложения включите JavaScript.</p></noscript>
 
-<script src="./app.js" defer></script>
+<script src="./app.js?v=1.1.0" defer></script>
 </body>
 </html>
