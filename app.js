@@ -63,7 +63,13 @@
         updatedAt: now
       };
     });
-    return { clients, calls: [], settings: { theme: 'system' } };
+    return {
+      clients,
+      calls: [],
+      settings: { theme: 'system' },
+      updatedAt: Date.now(),
+      pristine: true
+    };
   }
 
   function normalizeState(raw) {
@@ -71,6 +77,8 @@
     s.calls = Array.isArray(s.calls) ? s.calls : [];
     s.settings = s.settings && typeof s.settings === 'object' ? s.settings : { theme: 'system' };
     if (!['system', 'light', 'dark'].includes(s.settings.theme)) s.settings.theme = 'system';
+    s.updatedAt = Number(s.updatedAt) || Date.now();
+    s.pristine = s.pristine === true;
     s.clients = (Array.isArray(s.clients) ? s.clients : []).map((c) => {
       const created = c.createdAt || new Date().toISOString();
       return {
@@ -108,13 +116,20 @@
     return seedState();
   }
 
-  function save() {
+  function saveLocal() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(state));
     } catch (err) {
       console.warn('Не удалось сохранить данные', err);
       toast('Не удалось сохранить данные на устройстве');
     }
+  }
+
+  function save() {
+    state.updatedAt = Date.now();
+    state.pristine = false;
+    saveLocal();
+    schedulePush();
   }
 
   /* ======================= Утилиты ======================= */
@@ -213,6 +228,7 @@
     renderRecent();
     renderClients();
     renderJournal();
+    renderSync();
   }
 
   function renderSidebar() {
@@ -743,6 +759,277 @@
     });
   }
 
+  /* ======================= Синхронизация ======================= */
+
+  const SYNC_STORE = 'sales-sync-v1';
+  const SYNC_DEFAULTS = { url: '', key: '' };
+  const SYNC_POLL_MS = 15000;
+
+  const sync = {
+    url: '',
+    key: '',
+    status: 'off',
+    lastAt: 0,
+    error: '',
+    dirty: false,
+    busy: false,
+    pushTimer: null,
+    pollTimer: null
+  };
+
+  function loadSyncConfig() {
+    let cfg = { ...SYNC_DEFAULTS };
+    try {
+      const raw = localStorage.getItem(SYNC_STORE);
+      if (raw) {
+        const parsed = JSON.parse(raw) || {};
+        cfg = {
+          url: String(parsed.url || '').trim() || SYNC_DEFAULTS.url,
+          key: String(parsed.key || '').trim() || SYNC_DEFAULTS.key
+        };
+      }
+    } catch (err) {
+      console.warn('Не удалось прочитать настройки синхронизации', err);
+    }
+    sync.url = cfg.url;
+    sync.key = cfg.key;
+  }
+
+  function saveSyncConfig() {
+    try {
+      localStorage.setItem(SYNC_STORE, JSON.stringify({ url: sync.url, key: sync.key }));
+    } catch (err) {
+      console.warn('Не удалось сохранить настройки синхронизации', err);
+    }
+  }
+
+  const syncReady = () => Boolean(sync.url && sync.key);
+  const syncBase = () => sync.url.replace(/\/+$/, '');
+
+  function timeHM(ms) {
+    if (!ms) return '';
+    return new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  async function syncRequest(path, options = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const res = await fetch(syncBase() + path, {
+        method: 'GET',
+        signal: controller.signal,
+        ...options,
+        headers: {
+          apikey: sync.key,
+          Authorization: 'Bearer ' + sync.key,
+          'Content-Type': 'application/json',
+          ...(options.headers || {})
+        }
+      });
+      if (!res.ok) {
+        let detail = '';
+        try { detail = (await res.text()).slice(0, 140); } catch (err) { /* noop */ }
+        throw new Error(res.status + (detail ? ' · ' + detail : ''));
+      }
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function pullRemote() {
+    const rows = await syncRequest('/rest/v1/app_state?id=eq.main&select=data', { method: 'GET' });
+    const row = Array.isArray(rows) ? rows[0] : rows;
+    if (!row || !row.data || !Array.isArray(row.data.clients)) return null;
+    return row.data;
+  }
+
+  async function pushRemote() {
+    await syncRequest('/rest/v1/app_state?on_conflict=id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify([{
+        id: 'main',
+        data: { clients: state.clients, calls: state.calls, updatedAt: state.updatedAt }
+      }])
+    });
+  }
+
+  function adoptRemote(remote) {
+    const theme = state.settings.theme;
+    state = normalizeState({
+      clients: remote.clients,
+      calls: remote.calls,
+      settings: { theme },
+      updatedAt: Number(remote.updatedAt) || Date.now()
+    });
+    saveLocal();
+    applyTheme();
+    renderAll();
+  }
+
+  function friendlySyncError(err) {
+    const msg = String(err && err.message ? err.message : err);
+    if (/aborted|Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'нет сети';
+    if (/40[13]|JWT|apikey|API key/i.test(msg)) return 'проверьте ключ доступа';
+    if (/404|relation|app_state|schema/i.test(msg)) return 'таблица app_state не создана';
+    return msg.slice(0, 90);
+  }
+
+  function setSyncStatus(status, error = '') {
+    sync.status = status;
+    sync.error = error;
+    renderSync();
+  }
+
+  function renderSync() {
+    const configured = syncReady();
+    const urlInput = $('#syncUrl');
+    const keyInput = $('#syncKey');
+    if (urlInput && !urlInput.value && sync.url) urlInput.value = sync.url;
+    if (keyInput && !keyInput.value && sync.key) keyInput.value = sync.key;
+
+    let text = 'Только это устройство';
+    let tone = 'off';
+
+    if (configured) {
+      if (sync.status === 'syncing') {
+        text = 'Обмен данными…';
+        tone = 'syncing';
+      } else if (sync.status === 'error') {
+        text = 'Нет связи с облаком, повторю позже';
+        tone = 'error';
+      } else if (sync.status === 'ok') {
+        text = 'Синхронизировано · ' + timeHM(sync.lastAt);
+        tone = 'ok';
+      } else {
+        text = 'Подключено, ждёт обмена';
+        tone = 'off';
+      }
+      if (tone === 'error' && sync.error) text += ' (' + sync.error + ')';
+    }
+
+    const badge = $('#syncBadge');
+    if (badge) {
+      badge.textContent = configured ? text : 'Только это устройство';
+      badge.dataset.state = tone;
+    }
+
+    const statusEl = $('#syncStatus');
+    if (statusEl) {
+      statusEl.textContent = text;
+      statusEl.dataset.state = tone;
+      statusEl.title = sync.error || '';
+    }
+
+    const connectBtn = $('#syncConnect');
+    const nowBtn = $('#syncNow');
+    const offBtn = $('#syncDisconnect');
+    if (connectBtn) connectBtn.hidden = configured;
+    if (nowBtn) nowBtn.hidden = !configured;
+    if (offBtn) offBtn.hidden = !configured;
+  }
+
+  function schedulePush() {
+    if (!syncReady()) return;
+    sync.dirty = true;
+    clearTimeout(sync.pushTimer);
+    sync.pushTimer = setTimeout(() => { syncNow(); }, 700);
+  }
+
+  async function syncNow() {
+    if (!syncReady() || sync.busy) return;
+    sync.busy = true;
+    setSyncStatus('syncing');
+    try {
+      const remote = await pullRemote();
+      const remoteAt = remote ? Number(remote.updatedAt) || 0 : 0;
+      const localAt = Number(state.updatedAt) || 0;
+      const remoteWins = Boolean(remote) && (state.pristine || (!sync.dirty && remoteAt > localAt));
+
+      if (remoteWins) {
+        adoptRemote(remote);
+        sync.dirty = false;
+      } else if (!remote || localAt > remoteAt || sync.dirty) {
+        await pushRemote();
+        sync.dirty = false;
+      }
+
+      sync.lastAt = Date.now();
+      setSyncStatus('ok');
+    } catch (err) {
+      console.warn('Синхронизация не удалась', err);
+      sync.dirty = true;
+      setSyncStatus('error', friendlySyncError(err));
+    } finally {
+      sync.busy = false;
+    }
+  }
+
+  function startSyncLoop() {
+    if (!syncReady()) return;
+    syncNow();
+    clearInterval(sync.pollTimer);
+    sync.pollTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') syncNow();
+    }, SYNC_POLL_MS);
+  }
+
+  function stopSyncLoop() {
+    clearInterval(sync.pollTimer);
+    sync.pollTimer = null;
+    clearTimeout(sync.pushTimer);
+    sync.pushTimer = null;
+  }
+
+  function connectSync() {
+    const url = $('#syncUrl').value.trim().replace(/\/+$/, '');
+    const key = $('#syncKey').value.trim();
+
+    if (!/^https?:\/\/[^\s/]+[^\s]*$/i.test(url)) {
+      toast('Нужен адрес вида https://xxxx.supabase.co');
+      $('#syncUrl').focus();
+      return;
+    }
+    if (key.length < 24) {
+      toast('Ключ выглядит слишком коротким — скопируйте anon public');
+      $('#syncKey').focus();
+      return;
+    }
+
+    sync.url = url;
+    sync.key = key;
+    saveSyncConfig();
+    renderSync();
+    startSyncLoop();
+    toast('Синхронизация подключена');
+  }
+
+  function disconnectSync() {
+    askConfirm({
+      title: 'Отключить синхронизацию?',
+      text: 'Данные останутся на этом устройстве, но перестанут обновляться на других. Адрес и ключ будут удалены.',
+      okLabel: 'Отключить',
+      onOk: () => {
+        stopSyncLoop();
+        sync.url = '';
+        sync.key = '';
+        sync.status = 'off';
+        sync.error = '';
+        sync.dirty = false;
+        sync.lastAt = 0;
+        saveSyncConfig();
+        const urlInput = $('#syncUrl');
+        const keyInput = $('#syncKey');
+        if (urlInput) urlInput.value = '';
+        if (keyInput) keyInput.value = '';
+        renderSync();
+        toast('Синхронизация отключена');
+      }
+    });
+  }
+
   /* ======================= События ======================= */
 
   function bindEvents() {
@@ -821,14 +1108,14 @@
 
     $('#themeToggle').addEventListener('click', () => {
       state.settings.theme = resolveTheme() === 'dark' ? 'light' : 'dark';
-      save();
+      saveLocal();
       applyTheme();
     });
 
     $$('#themeSegmented button').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.settings.theme = btn.dataset.themeChoice;
-        save();
+        saveLocal();
         applyTheme();
       });
     });
@@ -904,6 +1191,24 @@
       $('#installBtn').hidden = true;
     });
 
+    $('#syncConnect').addEventListener('click', connectSync);
+
+    $('#syncNow').addEventListener('click', () => {
+      if (!syncReady()) return;
+      toast('Синхронизирую…');
+      syncNow();
+    });
+
+    $('#syncDisconnect').addEventListener('click', disconnectSync);
+
+    window.addEventListener('online', () => {
+      if (syncReady()) syncNow();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && syncReady()) syncNow();
+    });
+
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       const open = $$('.overlay').filter((o) => !o.hidden);
@@ -943,12 +1248,14 @@
 
   function init() {
     state = loadState();
-    save();
+    loadSyncConfig();
+    saveLocal();
     applyTheme();
     bindEvents();
     renderAll();
     showView(location.hash.slice(1) || 'dashboard', false);
     initPWA();
+    startSyncLoop();
   }
 
   if (document.readyState === 'loading') {
