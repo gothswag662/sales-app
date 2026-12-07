@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Сводка продаж</title>
+  <meta name="description" content="Учёт готовых сайтов, звонков клиентам и продаж: сводка, воронка, журнал и конверсия.">
+  <meta name="theme-color" content="#eef1f7" id="themeColor">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Продажи">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<!-- Иконки -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.4 2.9-5.5 6.5-5.5s6.5 2.1 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M17.6 14.6c2.4.5 3.9 2.4 3.9 5.4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M4 4h4l2 5-2.4 1.6a12.5 12.5 0 0 0 5.8 5.8L15 14l5 2v4c0 .6-.4 1-1 1A16 16 0 0 1 3 5c0-.6.4-1 1-1z"/></symbol>
+  <symbol id="i-phone-off" viewBox="0 0 24 24"><path d="M10.7 13.4a16 16 0 0 0 3.4 2.6l1.3-1.3a2 2 0 0 1 2.1-.4 12.8 12.8 0 0 0 2.6.6 2 2 0 0 1 1.7 2V19a2 2 0 0 1-2.2 2A19 19 0 0 1 3 5.2 2 2 0 0 1 5 3h2.2a2 2 0 0 1 2 1.7c.1.9.2 1.8.5 2.6a2 2 0 0 1-.5 2.1z"/><path d="M2 2l20 20"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6.5 9.2 17.3 4 12.1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9.5" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.3l2.4 12.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L21 7.5H6"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.2 1.9"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+</svg>
+
+<div class="window" role="application" aria-label="Сводка продаж">
+  <header class="titlebar">
+    <div class="traffic" aria-hidden="true"><span class="t-red"></span><span class="t-yellow"></span><span class="t-green"></span></div>
+    <div class="titlebar-title">
+      <span class="tb-name">Сводка продаж</span>
+      <span class="tb-sub" id="tbSub">—</span>
+    </div>
+    <div class="titlebar-actions">
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="Переключить тему" title="Переключить тему">
+        <svg class="ico" id="themeIcon"><use href="#i-moon"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" aria-label="Навигация">
+      <nav class="nav">
+        <button class="nav-item is-active" data-view="dashboard" type="button">
+          <svg class="ico"><use href="#i-grid"/></svg><span>Обзор</span>
+        </button>
+        <button class="nav-item" data-view="clients" type="button">
+          <svg class="ico"><use href="#i-users"/></svg><span>Клиенты</span>
+          <span class="badge" id="navClientsCount">21</span>
+        </button>
+        <button class="nav-item" data-view="journal" type="button">
+          <svg class="ico"><use href="#i-phone"/></svg><span>Журнал</span>
+          <span class="badge" id="navCallsCount">0</span>
+        </button>
+        <button class="nav-item" data-view="settings" type="button">
+          <svg class="ico"><use href="#i-settings"/></svg><span>Настройки</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="mini-card">
+          <div class="mini-label">Обзвонено</div>
+          <div class="mini-value"><span id="miniCalled">0</span> / <span id="miniTotal">21</span></div>
+          <div class="mini-bar"><span id="miniBar" style="width:0%"></span></div>
+        </div>
+        <p class="sidebar-hint">Данные хранятся на этом устройстве</p>
+      </div>
+    </aside>
+
+    <main class="content" id="content">
+
+      <!-- ОБЗОР -->
+      <section class="view" id="view-dashboard">
+        <div class="view-head">
+          <div>
+            <h1>Обзор</h1>
+            <p class="sub">Сводка по сайтам, звонкам и продажам</p>
+          </div>
+          <button class="btn primary" type="button" data-action="new-call">
+            <svg class="ico"><use href="#i-plus"/></svg>Записать звонок
+          </button>
+        </div>
+
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="panel-row">
+          <div class="card">
+            <div class="card-head">
+              <h2>Результаты обзвона</h2>
+              <span class="hint" id="donutHint"></span>
+            </div>
+            <div class="donut-wrap">
+              <div class="donut-box">
+                <svg id="donut" viewBox="0 0 120 120" role="img" aria-label="Диаграмма результатов обзвона"></svg>
+                <div class="donut-center">
+                  <strong id="donutPercent">0%</strong>
+                  <span>обзвонено</span>
+                </div>
+              </div>
+              <ul class="legend" id="donutLegend"></ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Прогресс</h2>
+              <span class="hint" id="progressHint"></span>
+            </div>
+            <div class="progress-block">
+              <div class="progress-nums">
+                <div><span class="progress-big" id="progressCalled">0</span><span class="progress-cap">обзвонено</span></div>
+                <div><span class="progress-big" id="progressLeft">21</span><span class="progress-cap">осталось</span></div>
+              </div>
+              <div class="bar" role="progressbar" aria-label="Прогресс обзвона" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><span id="progressFill"></span></div>
+            </div>
+            <div class="conv-line">
+              <span class="conv-label">Конверсия в согласие</span>
+              <strong class="conv-value" id="convValue">—</strong>
+            </div>
+            <div class="quick-actions">
+              <button class="quick-btn tone-green" type="button" data-action="quick-call" data-result="agreed">
+                <svg class="ico"><use href="#i-check"/></svg><span>Согласие</span>
+              </button>
+              <button class="quick-btn tone-teal" type="button" data-action="quick-call" data-result="sold">
+                <svg class="ico"><use href="#i-cart"/></svg><span>Продано</span>
+              </button>
+              <button class="quick-btn tone-red" type="button" data-action="quick-call" data-result="refused">
+                <svg class="ico"><use href="#i-x"/></svg><span>Отказ</span>
+              </button>
+              <button class="quick-btn tone-orange" type="button" data-action="quick-call" data-result="noanswer">
+                <svg class="ico"><use href="#i-phone-off"/></svg><span>Не ответил</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Последние звонки</h2>
+            <button class="link-btn" type="button" data-nav="journal">Весь журнал<svg class="ico"><use href="#i-chevron"/></svg></button>
+          </div>
+          <ul class="call-list" id="recentList"></ul>
+        </div>
+      </section>
+
+      <!-- КЛИЕНТЫ -->
+      <section class="view" id="view-clients" hidden>
+        <div class="view-head">
+          <div>
+            <h1>Клиенты и сайты</h1>
+            <p class="sub">21 готовый сайт — отмечайте результат после звонка</p>
+          </div>
+          <button class="btn primary" type="button" data-action="new-client">
+            <svg class="ico"><use href="#i-plus"/></svg>Добавить
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <label class="search">
+            <svg class="ico"><use href="#i-search"/></svg>
+            <input type="search" id="clientSearch" placeholder="Поиск по имени, сайту, телефону" autocomplete="off">
+          </label>
+          <label class="select-wrap">
+            <select id="clientFilter" aria-label="Фильтр по статусу">
+              <option value="all">Все статусы</option>
+              <option value="new">Не обзвонены</option>
+              <option value="agreed">Согласились</option>
+              <option value="sold">Продано</option>
+              <option value="refused">Отказались</option>
+              <option value="noanswer">Не ответили</option>
+              <option value="callback">Перезвонить</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="table-card">
+          <div class="table-head">
+            <span>Клиент</span><span>Телефон</span><span>Статус</span><span>Обновлён</span><span></span>
+          </div>
+          <div class="client-list" id="clientList"></div>
+        </div>
+      </section>
+
+      <!-- ЖУРНАЛ -->
+      <section class="view" id="view-journal" hidden>
+        <div class="view-head">
+          <div>
+            <h1>Журнал звонков</h1>
+            <p class="sub">История всех результатов обзвона</p>
+          </div>
+          <button class="btn primary" type="button" data-action="new-call">
+            <svg class="ico"><use href="#i-plus"/></svg>Записать звонок
+          </button>
+        </div>
+
+        <div class="chips" id="journalChips" role="tablist" aria-label="Фильтр журнала">
+          <button class="chip is-active" data-filter="all" type="button" role="tab" aria-selected="true">Все</button>
+          <button class="chip" data-filter="agreed" type="button" role="tab" aria-selected="false">Согласия</button>
+          <button class="chip" data-filter="sold" type="button" role="tab" aria-selected="false">Продажи</button>
+          <button class="chip" data-filter="refused" type="button" role="tab" aria-selected="false">Отказы</button>
+          <button class="chip" data-filter="noanswer" type="button" role="tab" aria-selected="false">Не ответили</button>
+          <button class="chip" data-filter="callback" type="button" role="tab" aria-selected="false">Перезвонить</button>
+        </div>
+
+        <div class="card">
+          <ul class="call-list full" id="journalList"></ul>
+        </div>
+      </section>
+
+      <!-- НАСТРОЙКИ -->
+      <section class="view" id="view-settings" hidden>
+        <div class="view-head">
+          <div>
+            <h1>Настройки</h1>
+            <p class="sub">Оформление, данные и приложение</p>
+          </div>
+        </div>
+
+        <div class="card settings-card">
+          <h2>Оформление</h2>
+          <div class="segmented" id="themeSegmented" role="group" aria-label="Тема">
+            <button type="button" data-theme-choice="system">Системная</button>
+            <button type="button" data-theme-choice="light">Светлая</button>
+            <button type="button" data-theme-choice="dark">Тёмная</button>
+          </div>
+          <p class="hint">Системная тема подстраивается под настройки macOS, iOS и Windows.</p>
+        </div>
+
+        <div class="card settings-card">
+          <h2>Данные</h2>
+          <div class="settings-actions">
+            <button class="btn" type="button" data-action="export-clients"><svg class="ico"><use href="#i-download"/></svg>Клиенты в CSV</button>
+            <button class="btn" type="button" data-action="export-calls"><svg class="ico"><use href="#i-download"/></svg>Звонки в CSV</button>
+            <button class="btn" type="button" data-action="backup"><svg class="ico"><use href="#i-database"/></svg>Резервная копия</button>
+            <button class="btn" type="button" data-action="import"><svg class="ico"><use href="#i-upload"/></svg>Импорт копии</button>
+            <button class="btn danger-ghost" type="button" data-action="reset"><svg class="ico"><use href="#i-trash"/></svg>Сбросить всё</button>
+          </div>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+          <p class="hint">Всё хранится в браузере (localStorage). Перед очисткой браузера сделайте резервную копию.</p>
+        </div>
+
+        <div class="card settings-card">
+          <h2>Приложение</h2>
+          <div class="settings-actions">
+            <button class="btn" type="button" id="installBtn" hidden><svg class="ico"><use href="#i-bolt"/></svg>Установить приложение</button>
+          </div>
+          <p class="hint" id="pwaHint">Откройте сайт по http(s) и добавьте на рабочий стол — приложение будет работать офлайн.</p>
+          <p class="hint">Версия 1.0 · данные остаются на устройстве</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- Модальное окно звонка -->
+<div class="overlay" id="callModal" hidden>
+  <form class="sheet" id="callForm" role="dialog" aria-modal="true" aria-labelledby="callModalTitle" novalidate>
+    <div class="sheet-head">
+      <h2 id="callModalTitle">Записать звонок</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Закрыть"><svg class="ico"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <label class="field">
+        <span>Клиент / сайт</span>
+        <select id="callClient" required></select>
+      </label>
+
+      <div class="field">
+        <span>Результат</span>
+        <div class="result-grid" id="callResults">
+          <button type="button" class="result-btn tone-green" data-result="agreed"><svg class="ico"><use href="#i-check"/></svg>Согласие</button>
+          <button type="button" class="result-btn tone-teal" data-result="sold"><svg class="ico"><use href="#i-cart"/></svg>Продано</button>
+          <button type="button" class="result-btn tone-red" data-result="refused"><svg class="ico"><use href="#i-x"/></svg>Отказ</button>
+          <button type="button" class="result-btn tone-orange" data-result="noanswer"><svg class="ico"><use href="#i-phone-off"/></svg>Не ответил</button>
+          <button type="button" class="result-btn tone-purple" data-result="callback"><svg class="ico"><use href="#i-clock"/></svg>Перезвонить</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Дата</span>
+          <input type="date" id="callDate" required>
+        </label>
+        <label class="field grow">
+          <span>Комментарий</span>
+          <input type="text" id="callComment" placeholder="Например: просил перезвонить в пятницу">
+        </label>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn ghost" type="button" data-close>Отмена</button>
+      <button class="btn primary" type="submit">Сохранить</button>
+    </div>
+  </form>
+</div>
+
+<!-- Модальное окно клиента -->
+<div class="overlay" id="clientModal" hidden>
+  <form class="sheet" id="clientForm" role="dialog" aria-modal="true" aria-labelledby="clientModalTitle" novalidate>
+    <div class="sheet-head">
+      <h2 id="clientModalTitle">Новый клиент</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Закрыть"><svg class="ico"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <label class="field">
+        <span>Имя клиента</span>
+        <input type="text" id="clientName" required placeholder="Название бизнеса или имя">
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Сайт</span>
+          <input type="text" id="clientSite" placeholder="Сайт 01">
+        </label>
+        <label class="field">
+          <span>Телефон</span>
+          <input type="tel" id="clientPhone" placeholder="+7 ...">
+        </label>
+      </div>
+      <label class="field">
+        <span>Статус</span>
+        <select id="clientStatus">
+          <option value="new">Не обзвонен</option>
+          <option value="agreed">Согласие</option>
+          <option value="sold">Продано</option>
+          <option value="refused">Отказ</option>
+          <option value="noanswer">Не ответил</option>
+          <option value="callback">Перезвонить</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Комментарий</span>
+        <input type="text" id="clientComment" placeholder="Заметка о клиенте">
+      </label>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn ghost" type="button" data-close>Отмена</button>
+      <button class="btn primary" type="submit">Сохранить</button>
+    </div>
+  </form>
+</div>
+
+<!-- Подтверждение -->
+<div class="overlay" id="confirmModal" hidden>
+  <div class="sheet small" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="sheet-head">
+      <h2 id="confirmTitle">Подтверждение</h2>
+    </div>
+    <div class="sheet-body">
+      <p class="confirm-text" id="confirmText"></p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn ghost" type="button" id="confirmCancel">Отмена</button>
+      <button class="btn danger" type="button" id="confirmOk">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<noscript><p style="padding:24px;text-align:center">Для работы приложения включите JavaScript.</p></noscript>
+
+<script src="./app.js" defer></script>
+</body>
+</html>
